@@ -83,7 +83,7 @@ def http(method: str, path: str, cookie: str, body=None, timeout: float = 60.0):
 # `nonce_prefix` is 16 bytes (32 hex chars) issued by POST /challenge.
 # Total preimage is 24 bytes; the SHA-256 padded message fits in one block.
 # --------------------------------------------------------------------------
-ti.init(arch=ti.vulkan, log_level=ti.WARN)
+ti.init(arch=ti.cuda, log_level=ti.WARN)
 
 _K_TABLE = (
     0x428A2F98, 0x71374491, 0xB5C0FBCF, 0xE9B5DBA5,
@@ -209,8 +209,8 @@ def verify(prefix_hex: str, nonce: int, target_bits: int) -> bool:
 
 def solve(prefix_hex, target_bits, n_threads, iters, attempt_cap):
     """Return (winning_nonce, total_attempts). Raises RuntimeError on cap."""
-    if not (1 <= target_bits <= 31):
-        raise ValueError(f"target_bits must be 1..31, got {target_bits}")
+    if not (1 <= target_bits <= 32):
+        raise ValueError(f"target_bits must be 1..32, got {target_bits}")
     p0, p1, p2, p3 = _hex_prefix_to_uint32_be(prefix_hex)
     bit_mask = np.uint32((1 << target_bits) - 1)
     base = np.uint32(0)
@@ -232,7 +232,7 @@ def solve(prefix_hex, target_bits, n_threads, iters, attempt_cap):
                     "this should never happen — please file a bug"
                 )
             return nonce, total
-        base = (base + np.uint32(n_threads * iters)) & np.uint32(0xFFFFFFFF)
+        base = np.uint32((int(base) + n_threads * iters) & 0xFFFFFFFF)
     raise RuntimeError(f"attempt_cap reached after {total} hashes")
 
 
